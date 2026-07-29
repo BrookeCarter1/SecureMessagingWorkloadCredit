@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capturing Secure Message Workload Credit</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f4f7fa; color: #1a2b3c; line-height: 1.55; min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(135deg, #003e73 0%, #0a5ca8 100%);
+    color: #fff; padding: 34px 24px 30px; box-shadow: 0 2px 16px rgba(0,0,0,0.12);
+  }
+  .header-inner { max-width: 880px; margin: 0 auto; }
+  header h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: 0.3px; }
+  header p { margin-top: 6px; opacity: 0.9; font-size: 0.95rem; }
+
+  main { max-width: 880px; margin: 0 auto; padding: 30px 24px 60px; }
+
+  .section-title { font-size: 1.25rem; font-weight: 700; color: #003e73; margin: 32px 0 14px; display: flex; align-items: center; gap: 10px; }
+  .section-title:first-child { margin-top: 0; }
+
+  .card { background: #fff; border: 1px solid #e8eef4; border-radius: 14px; padding: 20px 22px; margin-bottom: 12px; }
+  .card p { font-size: 0.95rem; color: #33465a; margin-bottom: 8px; }
+  .card p:last-child { margin-bottom: 0; }
+  .card strong { color: #1a2b3c; }
+
+  /* does / doesn't */
+  .dd { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .dd .col { border-radius: 14px; padding: 18px 20px; }
+  .dd .does { background: #eef7f1; border: 1px solid #cbe6d5; }
+  .dd .not { background: #fbebeb; border: 1px solid #f0cccc; }
+  .dd h4 { font-size: 1rem; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .dd .does h4 { color: #22543d; }
+  .dd .not h4 { color: #9b2020; }
+  .dd ul { list-style: none; }
+  .dd li { position: relative; padding: 5px 0 5px 26px; font-size: 0.92rem; }
+  .dd .does li { color: #2c5340; } .dd .not li { color: #7a2020; }
+  .dd .does li::before { content: "✔"; position: absolute; left: 4px; color: #2f855a; font-weight: 700; }
+  .dd .not li::before { content: "✕"; position: absolute; left: 4px; color: #c53030; font-weight: 700; }
+
+  .criteria { list-style: none; columns: 2; column-gap: 24px; }
+  .criteria li {
+    position: relative; padding: 7px 0 7px 26px; font-size: 0.92rem; color: #33465a; break-inside: avoid;
+  }
+  .criteria li::before { content: "✔"; position: absolute; left: 2px; top: 7px; color: #2f855a; font-weight: 700; }
+
+  .warn {
+    background: #fff8e6; border-left: 4px solid #e0a800; border-radius: 8px;
+    padding: 12px 16px; margin-top: 12px; font-size: 0.92rem; color: #5c4a12;
+  }
+  .warn strong { color: #7a5c00; }
+
+  /* CPT tables */
+  .cpt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .cpt {
+    background: #fff; border: 1px solid #e8eef4; border-radius: 14px; overflow: hidden; border-top: 4px solid #0a5ca8;
+  }
+  .cpt.nurse { border-top-color: #c53030; }
+  .cpt .ch { padding: 14px 16px 10px; }
+  .cpt .ch h4 { font-size: 0.98rem; color: #003e73; }
+  .cpt .ch .sub { font-size: 0.78rem; color: #6b7c8d; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  table th { background: #0a5ca8; color: #fff; text-align: left; padding: 8px 16px; font-size: 0.82rem; }
+  .cpt.nurse table th { background: #c53030; }
+  table td { padding: 9px 16px; border-top: 1px solid #eaeff4; color: #33465a; }
+  table td.code { font-weight: 700; color: #003e73; font-family: 'Courier New', monospace; }
+  .cpt.nurse table td.code { color: #9b2020; }
+
+  .it-card {
+    background: #eef3fb; border: 1px solid #cddef2; border-radius: 14px; padding: 18px 20px; margin-top: 14px;
+  }
+  .it-card h4 { color: #003e73; font-size: 1rem; margin-bottom: 6px; }
+  .it-card p { font-size: 0.9rem; color: #1f3a5c; margin-bottom: 10px; }
+  .it-codes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .it-codes .c {
+    background: #fff; border: 1px solid #cddef2; border-radius: 8px; padding: 6px 12px;
+    font-size: 0.86rem; color: #0a5ca8; font-weight: 700;
+  }
+  .it-codes .c span { font-family: 'Courier New', monospace; }
+
+  /* steps */
+  .steps { list-style: none; counter-reset: step; }
+  .step {
+    position: relative; background: #fff; border: 1px solid #e8eef4; border-radius: 14px;
+    padding: 18px 22px 20px 64px; margin-bottom: 14px; counter-increment: step;
+  }
+  .step::before {
+    content: counter(step); position: absolute; left: 16px; top: 18px;
+    width: 32px; height: 32px; background: #0a5ca8; color: #fff; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.95rem;
+  }
+  .step h3 { font-size: 1.02rem; color: #003e73; margin-bottom: 4px; }
+  .step p { font-size: 0.94rem; color: #33465a; margin-bottom: 6px; }
+  .step p:last-child { margin-bottom: 0; }
+  .step strong { color: #1a2b3c; }
+  .step code { background: #eef4fb; color: #0a5ca8; padding: 1px 7px; border-radius: 6px; font-size: 0.86rem; font-weight: 600; }
+
+  /* mockups */
+  .mock { margin-top: 12px; border: 1px solid #cbd6e2; border-radius: 10px; overflow: hidden; background: #fff; font-size: 0.82rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .mock-head { background: #eef0f2; padding: 8px 12px; font-weight: 700; color: #333; border-bottom: 1px solid #dfe3e7; }
+  .mock-body { padding: 14px 16px; }
+  .fld { margin-bottom: 10px; }
+  .fld .l { font-size: 0.74rem; font-weight: 700; color: #56697c; margin-bottom: 3px; }
+  .fld .box { border: 1px solid #c4ccd4; border-radius: 4px; padding: 6px 8px; color: #33465a; }
+  .radio-row { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; color: #33465a; padding: 4px 0; }
+  .radio-row .r { width: 14px; height: 14px; border: 1px solid #7a869a; border-radius: 50%; flex-shrink: 0; }
+  .radio-row.sel .r { border-color: #0a5ca8; background: radial-gradient(#0a5ca8 40%, #fff 45%); }
+  .radio-row.sel { font-weight: 700; color: #003e73; }
+  .btnrow { display: flex; gap: 8px; margin-top: 10px; }
+  .mbtn { padding: 6px 16px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; }
+  .mbtn.green { background: #2f855a; color: #fff; }
+  .mbtn.blue { background: #0a5ca8; color: #fff; }
+  .mbtn.ghost { background: #fff; border: 1px solid #c4ccd4; color: #56697c; }
+
+  .save-dialog { border: 1px solid #cbd6e2; border-radius: 10px; padding: 18px 20px; margin-top: 12px; background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.1); }
+  .save-dialog h4 { font-size: 1rem; color: #1a2b3c; margin-bottom: 6px; }
+  .save-dialog p { font-size: 0.88rem; color: #56697c; margin-bottom: 12px; }
+
+  .success {
+    background: #eef7f1; border: 1px solid #cbe6d5; border-left: 4px solid #2f855a;
+    border-radius: 10px; padding: 12px 16px; margin-top: 12px; font-size: 0.9rem; color: #2c5340;
+  }
+  .success strong { color: #22543d; }
+
+  .choose { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .choose .opt { border-radius: 14px; padding: 18px 20px; border: 1px solid; }
+  .choose .wl { background: #eef7f1; border-color: #cbe6d5; }
+  .choose .it { background: #eef3fb; border-color: #cddef2; }
+  .choose h4 { font-size: 1rem; margin-bottom: 8px; }
+  .choose .wl h4 { color: #22543d; } .choose .it h4 { color: #003e73; }
+  .choose p { font-size: 0.9rem; }
+  .choose .wl p { color: #2c5340; } .choose .it p { color: #1f3a5c; }
+
+  .callout {
+    margin-top: 26px; background: #fff8e6; border: 1px solid #f2e2b0; border-left: 4px solid #e0a800;
+    border-radius: 12px; padding: 18px 22px;
+  }
+  .callout h4 { font-size: 1.05rem; color: #7a5c00; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .callout ul { margin: 0 0 0 20px; font-size: 0.93rem; color: #5c4a12; }
+  .callout li { margin-bottom: 6px; }
+  .callout strong { color: #7a5c00; }
+
+  footer { text-align: center; color: #9aa9b7; font-size: 0.8rem; padding: 20px; }
+
+  @media (max-width: 620px) {
+    header h1 { font-size: 1.4rem; }
+    .dd, .cpt-grid, .choose { grid-template-columns: 1fr; }
+    .criteria { columns: 1; }
+    .step { padding-left: 56px; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>Capturing Secure Message Workload Credit</h1>
+      <p>Getting credit for your work in the My HealtheVet Patient Portal.</p>
+    </div>
+  </header>
+
+  <main>
+    <div class="section-title">📊 What Workload Credit Does &amp; Doesn't Do</div>
+    <div class="card" style="margin-bottom:14px;">
+      <p>Secure messaging workload credit is another aspect of your work with the <strong>My HealtheVet Patient Portal</strong>. It relates to VERA reimbursement and virtual care tracking.</p>
+    </div>
+    <div class="dd">
+      <div class="col does">
+        <h4>✔ It DOES</h4>
+        <ul>
+          <li>Affect provider efficiency</li>
+          <li>Quantify the time required to interact using the My HealtheVet portal</li>
+          <li>Allow tracking the transition to Virtual Care for Veterans</li>
+        </ul>
+      </div>
+      <div class="col not">
+        <h4>✕ It does NOT</h4>
+        <ul>
+          <li>"Vest" a patient</li>
+          <li>Incrementally increase VERA reimbursement</li>
+          <li>Count as billable time</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section-title">✅ Guidelines for Workload Credit</div>
+    <div class="card">
+      <p>To qualify for workload credit, all of the following should be true:</p>
+      <ul class="criteria">
+        <li>Veteran is registered in My HealtheVet with an <strong>upgraded, premium account</strong></li>
+        <li>Established patient</li>
+        <li>Patient initiated</li>
+        <li>Associated with triage team</li>
+        <li>Clinically relevant (same as F2F visit)</li>
+        <li>Non-urgent issue</li>
+        <li>Not related to a visit within the last 7 days</li>
+        <li>Not within the post-op period of a completed procedure</li>
+        <li>Review of health record by provider with clinical decision making</li>
+        <li>Treatment plan communicated electronically</li>
+        <li>Documentation of total encounter time, time counseling and/or coordinating care</li>
+      </ul>
+      <div class="warn"><strong>Secure messages must be saved as a CPRS progress note</strong> to capture workload — either as Workload Credit or as an Increment of Time.</div>
+    </div>
+
+    <div class="section-title">🔢 CPT Codes &amp; Increments of Time</div>
+    <div class="cpt-grid">
+      <div class="cpt">
+        <div class="ch"><h4>Providers</h4><div class="sub">Physicians, NPs, APNs &amp; PAs — OL DIG E/M</div></div>
+        <table>
+          <thead><tr><th>CPT Code</th><th>Time</th></tr></thead>
+          <tbody>
+            <tr><td class="code">99421</td><td>5–10 min</td></tr>
+            <tr><td class="code">99422</td><td>11–20 min</td></tr>
+            <tr><td class="code">99423</td><td>21+ min</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cpt nurse">
+        <div class="ch"><h4>Qualified Non-Provider HCPs</h4><div class="sub">Nurses, dieticians, pharmacists, etc. — QNHP OL DIG E/M</div></div>
+        <table>
+          <thead><tr><th>CPT Code</th><th>Time</th></tr></thead>
+          <tbody>
+            <tr><td class="code">98970</td><td>5–10 min</td></tr>
+            <tr><td class="code">98971</td><td>11–20 min</td></tr>
+            <tr><td class="code">98972</td><td>21+ min</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="it-card">
+      <h4>Increment of Time (local workload credit)</h4>
+      <p>For time spent on secure messages that does <strong>not</strong> meet the criteria for Online Evaluation — a non-F2F E/M service by a qualified healthcare professional in response to a patient's online inquiry.</p>
+      <div class="it-codes">
+        <span class="c">&lt;2 min <span>(SM003)</span></span>
+        <span class="c">2–5 min <span>(SM004)</span></span>
+        <span class="c">5–10 min <span>(SM005)</span></span>
+        <span class="c">&gt;10 min <span>(SM006)</span></span>
+      </div>
+    </div>
+
+    <div class="warn" style="margin-top:14px;"><strong>Administrative staff cannot capture workload credit or increments of time.</strong> Encounters are based on care being provided to patients, and administrative staff do not have a scope of practice.</div>
+
+    <div class="section-title">📝 Step-by-Step Process</div>
+    <ol class="steps">
+      <li class="step">
+        <h3>Compose and send the message</h3>
+        <p>Select your <strong>triage group</strong> and <strong>Veteran</strong>, choose the subject and fill in the subject title. Compose your message as normal. Note the time you spent in the body of the message or as an addendum, then choose <strong>Send</strong>.</p>
+        <div class="mock">
+          <div class="mock-head">Compose Message</div>
+          <div class="mock-body">
+            <div class="fld"><div class="l">Triage Group *</div><div class="box">SM Primary Care</div></div>
+            <div class="fld"><div class="l">To *</div><div class="box">[Veteran name]</div></div>
+            <div class="fld"><div class="l">Subject *</div>
+              <div class="radio-row sel"><span class="r"></span> Medication</div>
+              <div class="radio-row"><span class="r"></span> General</div>
+              <div class="radio-row"><span class="r"></span> Appointment</div>
+            </div>
+            <div class="fld"><div class="l">Subject Line</div><div class="box">[subject]</div></div>
+            <div class="fld"><div class="l">Message *</div><div class="box" style="min-height:50px;">[your message + time spent]</div></div>
+            <div class="btnrow"><span class="mbtn green">Send</span><span class="mbtn ghost">Save as Draft</span></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <h3>Save as a CPRS progress note</h3>
+        <p>You <strong>must</strong> save your message as a CPRS progress note. Choose <code>Yes</code> when prompted.</p>
+        <div class="save-dialog">
+          <h4>Save Message?</h4>
+          <p>Would you like to save this message as a CPRS Progress Note?</p>
+          <div class="btnrow"><span class="mbtn green">Yes</span><span class="mbtn ghost">No</span></div>
+        </div>
+      </li>
+
+      <li class="step">
+        <h3>Choose Workload Credit or Increment of Time</h3>
+        <p>On the Save as Progress Note screen, select the appropriate option:</p>
+        <div class="choose">
+          <div class="opt wl">
+            <h4>Choose WORKLOAD CREDIT if…</h4>
+            <p>The message meets all the Online Evaluation criteria — premium MHV account, established/patient-initiated, triage team, clinically relevant, non-urgent, not within 7 days of a visit or a post-op period, with record review, clinical decision making, and an electronic treatment plan.</p>
+          </div>
+          <div class="opt it">
+            <h4>Choose INCREMENT OF TIME if…</h4>
+            <p>Time spent does not meet the criteria for Online Evaluation — a non-F2F E/M service by a qualified HCP in response to the patient's online inquiry.</p>
+          </div>
+        </div>
+        <div class="mock" style="margin-top:14px;">
+          <div class="mock-head">Save As Progress Note</div>
+          <div class="mock-body">
+            <div class="fld"><div class="l">Select Clinic</div><div class="box">WS-SECMSG-PRIMARY CARE</div></div>
+            <div class="fld"><div class="l">Select Title</div><div class="box">SECURE MESSAGING</div></div>
+            <div class="radio-row"><span class="r"></span> Save with Workload Credit</div>
+            <div class="radio-row"><span class="r"></span> Save with Increment of Time</div>
+            <div class="radio-row sel"><span class="r"></span> Save without Credit or Time</div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <h3>Select the CPT code (Procedure Name)</h3>
+        <p>Under <strong>Procedure Name</strong>, choose the correct CPT code for the time spent:</p>
+        <p style="margin-top:4px;"><strong>Providers:</strong> <code>99421</code> (5–10) · <code>99422</code> (11–20) · <code>99423</code> (21+)</p>
+        <p><strong>Nurses:</strong> <code>98970</code> (5–10) · <code>98971</code> (11–20) · <code>98972</code> (21+)</p>
+      </li>
+
+      <li class="step">
+        <h3>Eligibility code &amp; diagnosis</h3>
+        <p><strong>Eligibility code:</strong> choose the service connection in the drop-down, and check the <em>Service Connected</em> box if appropriate.</p>
+        <p><strong>Diagnosis:</strong> choose applicable diagnosis code(s) from the problem list, or search for the correct diagnosis.</p>
+      </li>
+
+      <li class="step">
+        <h3>Providers, then submit</h3>
+        <p><strong>Providers:</strong> select the appropriate provider for the PACT team. <strong>Other providers:</strong> select yourself.</p>
+        <p>Once you hit <strong>Submit</strong>, you'll get the workload credit confirmation.</p>
+        <div class="success">✔ <strong>Workload Credit form has been successfully saved</strong> with the Visit Date/Time. <span style="font-style:italic;">Note: messages sent to CPRS may be delayed a few hours; if a message fails to save, you'll get a notification in the Save to CPRS Error Messages folder.</span></div>
+      </li>
+    </ol>
+
+    <div class="callout">
+      <h4>🔑 Key Points</h4>
+      <ul>
+        <li>Workload credit for secure messaging can be created two ways: <strong>Workload Capture</strong> (like an F2F visit — meets Online Evaluation criteria) or <strong>Increment of Time</strong> (does not meet the criteria).</li>
+        <li>The message <strong>must be saved in CPRS</strong> to capture workload, either as Workload Credit or Increment of Time.</li>
+        <li>Documentation of <strong>total encounter time</strong>, time counseling, and/or coordinating care <strong>must</strong> be included in the CPRS note — in the body of the message or as an addendum.</li>
+      </ul>
+    </div>
+  </main>
+
+  <footer>Capturing Secure Message Workload Credit · For internal VA use</footer>
+</body>
+</html>
